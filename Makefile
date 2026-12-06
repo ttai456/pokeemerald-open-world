@@ -38,11 +38,12 @@ else
 EXE :=
 endif
 
-ifeq ($(OS),Windows_NT)
-PORYSCRIPT := tools/poryscript/poryscript-windows/poryscript$(EXE)
-else
-PORYSCRIPT := tools/poryscript/poryscript-linux/poryscript$(EXE)
-endif
+# ifeq ($(OS),Windows_NT)
+# PORYSCRIPT := tools/poryscript/poryscript-windows/poryscript$(EXE)
+# else
+# PORYSCRIPT := tools/poryscript/poryscript-linux/poryscript$(EXE)
+# endif
+PORYSCRIPT := tools/poryscript/poryscript$(EXE)
 
 ROGUEPORYSCRIPTSDIR := data/scripts/Rogue
 PORYSCRIPTARGS := -fc $(ROGUEPORYSCRIPTSDIR)/Strings/poryscript_font_config.json
@@ -412,7 +413,7 @@ include $(OBJEVENTGFXDIR)/pokemon_ow/include/spritesheet_rules_gen.mk
 $(CRY_SUBDIR)/uncomp_%.bin: $(CRY_SUBDIR)/uncomp_%.aif ; $(AIF) $< $@
 $(CRY_SUBDIR)/%.bin: $(CRY_SUBDIR)/%.aif ; $(AIF) $< $@ --compress
 sound/%.bin: sound/%.aif ; $(AIF) $< $@
-data/%.inc: data/%.pory; $(PORYSCRIPT) -i $< -o $@ $(PORYSCRIPTARGS)
+data/%.inc: data/%.pory; $(PORYSCRIPT) -i $< -o $@ $(PORYSCRIPTARGS) -fc tools/poryscript/font_config.json -cc tools/poryscript/command_config.json
 
 
 ifeq ($(MODERN),0)
