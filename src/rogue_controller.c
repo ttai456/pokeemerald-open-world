@@ -109,6 +109,8 @@ extern const u8 gText_RogueDebug_AdvHeader[];
 extern const u8 gText_RogueDebug_AdvCount[];
 extern const u8 gText_RogueDebug_X[];
 extern const u8 gText_RogueDebug_Y[];
+
+static u16 sRogueToDFrameCounter;
 #endif
 
 extern const u8 gText_TrainerName_Default[];
@@ -3698,9 +3700,29 @@ void Rogue_MainEarlyCB(void)
     Rogue_AssistantMainCB();
 }
 
+static void RogueToD_UpdateClock(void)
+{
+    // Only advance while in the overworld or a battle.
+    // CB2_Overworld includes indoor and outdoor maps.
+    // Multiplayer clients receive the host's time.
+    if ((gMain.callback2 != CB2_Overworld && !gMain.inBattle)
+     || (RogueMP_IsActive() && RogueMP_IsClient()))
+    {
+        sRogueToDFrameCounter = 0;
+        return;
+    }
+
+    if (++sRogueToDFrameCounter >= ROGUE_TOD_FRAMES_PER_MINUTE)
+    {
+        sRogueToDFrameCounter = 0;
+        RogueToD_AddMinutes(1);
+    }
+}
+
 void Rogue_MainLateCB(void)
 {
     //Additional 3rd maincallback which is always called
+    RogueToD_UpdateClock();
 
     if(Rogue_GetActiveCampaign() != ROGUE_CAMPAIGN_NONE)
     {
@@ -5676,7 +5698,7 @@ void Rogue_OnWarpIntoMap(void)
 
     if(Rogue_IsRunActive())
     {
-        RogueToD_AddMinutes(60);
+        // RogueToD_AddMinutes(60);
     }
     else
     {
@@ -5707,8 +5729,8 @@ void Rogue_OnWarpIntoMap(void)
             RogueToD_SetTime(gRogueMultiplayer->gameState.hub.timeOfDay);
             RogueToD_SetSeason(gRogueMultiplayer->gameState.hub.season);
         }
-        else
-            RogueToD_AddMinutes(15);
+        // else
+        //     RogueToD_AddMinutes(15);
     }
 }
 
