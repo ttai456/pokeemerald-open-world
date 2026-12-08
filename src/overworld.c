@@ -1591,6 +1591,7 @@ static void OverworldBasic(void)
     UpdatePaletteFade();
     UpdateTilesetAnimations();
     DoScheduledBgTilemapCopiesToVram();
+    // LoadMapTilesetPalettes(gMapHeader.mapLayout);
 }
 
 // This CB2 is used when starting

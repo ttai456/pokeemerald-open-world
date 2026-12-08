@@ -1588,12 +1588,12 @@ bool8 Rogue_ModifyPaletteDecompress(const u32* input, void* buffer)
 
 void Rogue_ModifyOverworldPalette(u16 offset, u16 count)
 {
-    RogueToD_ModifyOverworldPalette(offset, count);
+    RogueToD_ModifyOverworldPalette(offset, count, TRUE);
 }
 
 void Rogue_ModifyBattlePalette(u16 offset, u16 count)
 {
-    RogueToD_ModifyBattlePalette(offset, count);
+    RogueToD_ModifyBattlePalette(offset, count, TRUE);
 }
 
 extern const u8 gPlaceholder_Gym_PreBattleOpenning[];
