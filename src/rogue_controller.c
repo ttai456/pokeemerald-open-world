@@ -1929,11 +1929,11 @@ u16 Rogue_ModifyOverworldMapWeather(u16 weather)
                 return VarGet(VAR_ROGUE_DESIRED_WEATHER);
             }
         }
-        else if(VarGet(VAR_ROGUE_INTRO_STATE) < ROGUE_INTRO_STATE_COMPLETE)
-        {
-            // Don't have any special weather until player has completed tutorial
-            return WEATHER_NONE;
-        }
+        // else if(VarGet(VAR_ROGUE_INTRO_STATE) < ROGUE_INTRO_STATE_COMPLETE)
+        // {
+        //     // Don't have any special weather until player has completed tutorial
+        //     return WEATHER_NONE;
+        // }
         else
         {
             u16 weatherState = RogueHub_GetWeatherState();
@@ -3722,7 +3722,9 @@ static void RogueToD_UpdateClock(void)
 void Rogue_MainLateCB(void)
 {
     //Additional 3rd maincallback which is always called
-    RogueToD_UpdateClock();
+    // If not in battle, advance time
+    if (!gMain.inBattle)
+        RogueToD_UpdateClock();
 
     if(Rogue_GetActiveCampaign() != ROGUE_CAMPAIGN_NONE)
     {

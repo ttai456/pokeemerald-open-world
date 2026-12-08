@@ -263,10 +263,6 @@ void RogueToD_AddMinutes(u16 minutes)
         RogueToD_ModifyOverworldPalette(BG_PLTT_ID(0), PLTT_SIZE_4BPP * NUM_PALS_TOTAL, FALSE);
         RogueToD_ModifyOverworldPalette(OBJ_PLTT_ID(0), 12 * 32, FALSE);
     }
-    else if (!gPaletteFade.active && gMain.inBattle) {
-        RogueToD_ModifyOverworldPalette(OBJ_PLTT_ID(0), 12 * 32, FALSE);
-        RogueToD_ModifyBattlePalette(0x20, 0x60, FALSE);
-    }
 }
 
 bool8 RogueToD_IsDawn()
