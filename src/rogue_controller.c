@@ -3315,6 +3315,7 @@ void Rogue_OnNewGame(void)
     EnableNationalPokedex();
 
     RogueToD_SetTime(60 * 10);
+    RogueToD_SetDay(0);
     RogueHub_UpdateWeatherState();
 
     SetLastHealLocationWarp(HEAL_LOCATION_ROGUE_HUB);
@@ -7128,8 +7129,8 @@ void Rogue_Battle_EndTrainerBattle(u16 trainerNum)
                 gRogueRun.currentLevelOffset = nextLevel - prevLevel;
                 gRogueRun.wildEncounters.roamerActiveThisPath = TRUE;
 
-                // Grow berries based on progress in runs (This will grow in run berries and hub berries)
-                BerryTreeTimeUpdate(600);
+                // Reset berry growth back to original
+                // BerryTreeTimeUpdate(600);
 
                 // Increase tutor move lvl
                 {

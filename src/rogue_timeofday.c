@@ -16,6 +16,7 @@
 #include "battle.h"
 #include "battle_setup.h"
 #include "berry.h"
+#include "clock.h"
 #include "event_data.h"
 #include "graphics.h"
 #include "item.h"
@@ -38,6 +39,7 @@
 #include "strings.h"
 #include "string_util.h"
 #include "text.h"
+#include "field_weather.h"
 
 #include "rogue.h"
 #include "rogue_controller.h"
@@ -160,6 +162,16 @@ u16 RogueToD_GetTime()
     return gRogueSaveBlock->timeOfDayMinutes;
 }
 
+u16 RogueToD_GetDays()
+{
+    return gRogueSaveBlock->daysElapsed;
+}
+
+void RogueToD_SetDay(u16 time)
+{
+    gRogueSaveBlock->daysElapsed = time;
+}
+
 void RogueToD_SetTime(u16 time)
 {
     u16 prevMins = gRogueSaveBlock->timeOfDayMinutes;
@@ -170,6 +182,7 @@ void RogueToD_SetTime(u16 time)
     // Just changed day
     if(prevMins > gRogueSaveBlock->timeOfDayMinutes)
     {
+        RogueToD_AddDays(1);
         RogueToD_SetSeasonCounter(gRogueSaveBlock->seasonCounter + 1);
 
         if(!Rogue_IsRunActive())
@@ -262,7 +275,15 @@ void RogueToD_AddMinutes(u16 minutes)
     if (!gPaletteFade.active && !gMain.inBattle) {
         RogueToD_ModifyOverworldPalette(BG_PLTT_ID(0), PLTT_SIZE_4BPP * NUM_PALS_TOTAL, FALSE);
         RogueToD_ModifyOverworldPalette(OBJ_PLTT_ID(0), 12 * 32, FALSE);
+        RogueToD_ModifyOverworldPalette(OBJ_PLTT_ID(gWeatherPtr->contrastColorMapSpritePalIndex), PLTT_SIZE_4BPP, FALSE);
     }
+}
+
+void RogueToD_AddDays(u16 days)
+{
+    RogueToD_SetDay(gRogueSaveBlock->daysElapsed + days);
+    // Do Time-based events now
+    DoTimeBasedEvents();
 }
 
 bool8 RogueToD_IsDawn()
