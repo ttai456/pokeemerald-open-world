@@ -21,6 +21,7 @@
 #include "battle_util.h"
 #include "battle_setup.h"
 #include "berry.h"
+#include "clock.h"
 #include "event_data.h"
 #include "field_effect.h"
 #include "graphics.h"
@@ -3265,6 +3266,7 @@ static void ChooseRandomPokeballReward()
 void Rogue_OnNewGame(void)
 {
     RogueSave_ClearData();
+    InitTimeBasedEvents();
 
     gSaveBlock1Ptr->bagSortMode = ITEM_SORT_MODE_TYPE;
     gSaveBlock1Ptr->bagCapacityUpgrades = 0;

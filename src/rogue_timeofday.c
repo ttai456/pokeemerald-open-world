@@ -57,7 +57,7 @@
 #define CALC_HOUR_FROM_TIME(time) (time / 60)
 #define CALC_MINS_FROM_TIME(time) (time % 60)
 
-#define RGB_NIGHT           RGB(9, 15, 21) // night -> sunrise rate: R=0.367, 
+#define RGB_NIGHT           RGB(9, 15, 21) 
 #define RGB_SUNRISE         RGB(31, 19, 12)
 #define RGB_DAYTIME         RGB_WHITE
 #define RGB_SUNSET          RGB(31, 16, 16)
@@ -72,7 +72,6 @@ struct ToDPalette
     u16 overworldColour;
     u16 battleColour;
     u8 timeCode;
-    u8 granularTimeCode;
 };
 
 struct ToDData
@@ -82,7 +81,6 @@ struct ToDData
     u8 timeCode;
     bool8 areCalcsValid : 1;
     bool8 timeVisualsTempDisabled : 1;
-    u8 granularTimeCode;
 };
 
 enum
@@ -104,21 +102,18 @@ static const struct ToDPalette sToDPaletteLookup[] =
         .overworldColour = RGB_NIGHT,
         .battleColour = RGB_NIGHT,
         .timeCode = TIME_CODE_NIGHT,
-        .granularTimeCode = 0,
     },
     {
         .time = CALC_TIME(6, 0),
         .overworldColour = RGB_SUNRISE,
         .battleColour = RGB_SUNRISE,
         .timeCode = TIME_CODE_DAWN,
-        .granularTimeCode = 1,
     },
     {
         .time = CALC_TIME(8, 0),
         .overworldColour = RGB_DAYTIME,
         .battleColour = RGB_DAYTIME,
         .timeCode = TIME_CODE_DAY,
-        .granularTimeCode = 2,
     },
 
     {
@@ -126,7 +121,6 @@ static const struct ToDPalette sToDPaletteLookup[] =
         .overworldColour = RGB_DAYTIME,
         .battleColour = RGB_DAYTIME,
         .timeCode = TIME_CODE_DAY,
-        .granularTimeCode = 3,
     },
 
     {
@@ -134,7 +128,6 @@ static const struct ToDPalette sToDPaletteLookup[] =
         .overworldColour = RGB_SUNSET,
         .battleColour = RGB_SUNSET,
         .timeCode = TIME_CODE_DUSK,
-        .granularTimeCode = 4,
     },
 
     {
@@ -142,7 +135,6 @@ static const struct ToDPalette sToDPaletteLookup[] =
         .overworldColour = RGB_NIGHT,
         .battleColour = RGB_NIGHT,
         .timeCode = TIME_CODE_NIGHT,
-        .granularTimeCode = 5,
     },
 };
 
@@ -329,34 +321,6 @@ static void TintPalette_CompareOverride(u16 *palette, u16 size, const u16* compa
     }
 }
 
-static void TintPalette_CustomAdd(u16 *palette, u16 size, u16 rRate, u16 gRate, u16 bRate)
-{
-
-    DebugPrintf("I'm now adding a rate of rgb: %d,%d,%d", rRate, gRate, bRate);
-    s32 r, g, b;
-    u16 i;
-
-    for (i = 0; i < size / sizeof(u16); i++)
-    {
-        r = GET_R(*palette);
-        g = GET_G(*palette);
-        b = GET_B(*palette);
-
-        r = r + rRate;
-        g = g + gRate;
-        b = b + bRate;
-
-        if (r > 31)
-            r = 31;
-        if (g > 31)
-            g = 31;
-        if (b > 31)
-            b = 31;
-
-        *palette++ = RGB2(r, g, b);
-    }
-}
-
 static void TintPalette_CustomMultiply(u16 *palette, u16 size, u16 rTone, u16 gTone, u16 bTone, u16 *orig)
 {
     s32 r, g, b;
@@ -465,11 +429,6 @@ static void TintPalette_ToD(u16 *palette, u16 size, u16 colour, u16* origPalette
     }
 }
 
-static void TransitionPalette_ToD(u16 *palette, u16 size, u16 colorRates)
-{
-    TintPalette_CustomAdd(palette, size, GET_R(colorRates), GET_G(colorRates), GET_B(colorRates));
-}
-
 bool8 RogueToD_ApplySeasonVisuals()
 {
     switch (gMapHeader.mapLayoutId)
@@ -519,47 +478,6 @@ static u16 GetDesiredTintForCurrentMap(u16 inTint, bool8 isOverworld)
     }
 
     return inTint;
-}
-
-static u16 GetRateTint(u16 timeCodeGranular, bool8 isOverworld)
-{
-    if(!isOverworld)
-        return RGB(0, 0, 0); // no change in tint, we're not in overworld
-
-    u16 rRate = 0;
-    u16 gRate = 0;
-    u16 bRate = 0;
-
-    u16 i;
-    DebugPrintf("current time now is %d", timeCodeGranular);
-    // check what timecode we are currently, then calculate the rate based on NEXT timecode:
-    for(i = 0; i < ARRAY_COUNT(sToDPaletteLookup); ++i) {
-        if (sToDPaletteLookup[i].granularTimeCode == timeCodeGranular){
-            u16 timeDiff = abs(sToDPaletteLookup[i].time - sToDPaletteLookup[(i+1)%ARRAY_COUNT(sToDPaletteLookup)].time);
-            rRate = (GET_R(sToDPaletteLookup[i].overworldColour) - GET_R(sToDPaletteLookup[(i+1)%ARRAY_COUNT(sToDPaletteLookup)].overworldColour))/timeDiff;
-            gRate = (GET_G(sToDPaletteLookup[i].overworldColour) - GET_G(sToDPaletteLookup[(i+1)%ARRAY_COUNT(sToDPaletteLookup)].overworldColour))/timeDiff;
-            bRate = (GET_B(sToDPaletteLookup[i].overworldColour) - GET_B(sToDPaletteLookup[(i+1)%ARRAY_COUNT(sToDPaletteLookup)].overworldColour))/timeDiff;
-
-            return RGB(1, 1, 1);
-        }
-    }    
-    
-    return RGB(1, 1, 1);
-}
-
-void RogueTod_TransitionOverworldPalette(u16 offset, u16 size)
-{
-    bool8 isDirty = FALSE;
-    if(RogueToD_ApplyTimeVisuals())
-    {
-        DebugPrint("adding to the overworld tint");
-        RecalculateToDDataIfRequired();
-        TransitionPalette_ToD(&gPlttBufferUnfaded[offset], size, GetRateTint(sTimeOfDay.granularTimeCode, TRUE));
-    }
-    if(isDirty)
-    {
-        CpuCopy16(&gPlttBufferUnfaded[offset], &gPlttBufferFaded[offset], size);
-    }
 }
 
 void RogueToD_ModifyOverworldPalette(u16 offset, u16 size, bool8 init)
@@ -659,7 +577,6 @@ static void RecalculateToDDataIfRequired()
             sTimeOfDay.battleColour = sToDPaletteLookup[0].battleColour;
 
             sTimeOfDay.timeCode = sToDPaletteLookup[0].timeCode;
-            sTimeOfDay.granularTimeCode = sToDPaletteLookup[0].granularTimeCode;
             DebugPrint("Time code is now Night");
         }
         else if(gRogueSaveBlock->timeOfDayMinutes >= sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].time)
@@ -668,7 +585,6 @@ static void RecalculateToDDataIfRequired()
             sTimeOfDay.battleColour = sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].battleColour;
 
             sTimeOfDay.timeCode = sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].timeCode;
-            sTimeOfDay.granularTimeCode = sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].granularTimeCode;
             DebugPrint("Time code is now Night");
         }
         // Blend other ranges
@@ -687,7 +603,6 @@ static void RecalculateToDDataIfRequired()
                     sTimeOfDay.battleColour = RGB_Lerp(palA->battleColour, palB->battleColour, t);
 
                     sTimeOfDay.timeCode = palA->timeCode;
-                    sTimeOfDay.granularTimeCode = palA->granularTimeCode;
                     break;
                 }
             }

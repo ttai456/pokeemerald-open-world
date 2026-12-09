@@ -27,7 +27,7 @@ void InitTimeBasedEvents(void)
 
 void DoTimeBasedEvents(void)
 {
-    if (!InPokemonCenter())
+    if (FlagGet(FLAG_SYS_CLOCK_SET))
     {
         DebugPrint("Do time based events");
         DebugPrintf("Local Time -> Days: %d, Hours: %d, Min: %d, Sec: %d", gLocalTime.days, gLocalTime.hours, gLocalTime.minutes, gLocalTime.seconds);
