@@ -564,10 +564,8 @@ static u16 RGB_Lerp(u16 colA, u16 colB, u16 perc)
 
 static void RecalculateToDDataIfRequired()
 {
-    // DebugPrint("*** called ***");
     if(sTimeOfDay.areCalcsValid != TRUE)
     {
-        // DebugPrint("recalculating time of day");
         sTimeOfDay.areCalcsValid = TRUE;
 
         // Check the bounds
@@ -577,7 +575,6 @@ static void RecalculateToDDataIfRequired()
             sTimeOfDay.battleColour = sToDPaletteLookup[0].battleColour;
 
             sTimeOfDay.timeCode = sToDPaletteLookup[0].timeCode;
-            DebugPrint("Time code is now Night");
         }
         else if(gRogueSaveBlock->timeOfDayMinutes >= sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].time)
         {
@@ -585,7 +582,6 @@ static void RecalculateToDDataIfRequired()
             sTimeOfDay.battleColour = sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].battleColour;
 
             sTimeOfDay.timeCode = sToDPaletteLookup[ARRAY_COUNT(sToDPaletteLookup) - 1].timeCode;
-            DebugPrint("Time code is now Night");
         }
         // Blend other ranges
         else
