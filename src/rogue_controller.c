@@ -21,6 +21,7 @@
 #include "battle_util.h"
 #include "battle_setup.h"
 #include "berry.h"
+#include "clock.h"
 #include "event_data.h"
 #include "field_effect.h"
 #include "graphics.h"
@@ -1588,12 +1589,12 @@ bool8 Rogue_ModifyPaletteDecompress(const u32* input, void* buffer)
 
 void Rogue_ModifyOverworldPalette(u16 offset, u16 count)
 {
-    RogueToD_ModifyOverworldPalette(offset, count);
+    RogueToD_ModifyOverworldPalette(offset, count, TRUE);
 }
 
 void Rogue_ModifyBattlePalette(u16 offset, u16 count)
 {
-    RogueToD_ModifyBattlePalette(offset, count);
+    RogueToD_ModifyBattlePalette(offset, count, TRUE);
 }
 
 extern const u8 gPlaceholder_Gym_PreBattleOpenning[];
@@ -1929,11 +1930,11 @@ u16 Rogue_ModifyOverworldMapWeather(u16 weather)
                 return VarGet(VAR_ROGUE_DESIRED_WEATHER);
             }
         }
-        else if(VarGet(VAR_ROGUE_INTRO_STATE) < ROGUE_INTRO_STATE_COMPLETE)
-        {
-            // Don't have any special weather until player has completed tutorial
-            return WEATHER_NONE;
-        }
+        // else if(VarGet(VAR_ROGUE_INTRO_STATE) < ROGUE_INTRO_STATE_COMPLETE)
+        // {
+        //     // Don't have any special weather until player has completed tutorial
+        //     return WEATHER_NONE;
+        // }
         else
         {
             u16 weatherState = RogueHub_GetWeatherState();
@@ -3265,6 +3266,7 @@ static void ChooseRandomPokeballReward()
 void Rogue_OnNewGame(void)
 {
     RogueSave_ClearData();
+    InitTimeBasedEvents();
 
     gSaveBlock1Ptr->bagSortMode = ITEM_SORT_MODE_TYPE;
     gSaveBlock1Ptr->bagCapacityUpgrades = 0;
@@ -3315,6 +3317,7 @@ void Rogue_OnNewGame(void)
     EnableNationalPokedex();
 
     RogueToD_SetTime(60 * 10);
+    RogueToD_SetDay(0);
     RogueHub_UpdateWeatherState();
 
     SetLastHealLocationWarp(HEAL_LOCATION_ROGUE_HUB);
@@ -3722,7 +3725,9 @@ static void RogueToD_UpdateClock(void)
 void Rogue_MainLateCB(void)
 {
     //Additional 3rd maincallback which is always called
-    RogueToD_UpdateClock();
+    // If not in battle, advance time
+    if (!gMain.inBattle)
+        RogueToD_UpdateClock();
 
     if(Rogue_GetActiveCampaign() != ROGUE_CAMPAIGN_NONE)
     {
@@ -7126,8 +7131,8 @@ void Rogue_Battle_EndTrainerBattle(u16 trainerNum)
                 gRogueRun.currentLevelOffset = nextLevel - prevLevel;
                 gRogueRun.wildEncounters.roamerActiveThisPath = TRUE;
 
-                // Grow berries based on progress in runs (This will grow in run berries and hub berries)
-                BerryTreeTimeUpdate(600);
+                // Reset berry growth back to original
+                // BerryTreeTimeUpdate(600);
 
                 // Increase tutor move lvl
                 {

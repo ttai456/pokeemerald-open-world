@@ -848,7 +848,7 @@ void LoadCreditsSceneGraphics(u8 scene)
     LZ77UnCompVram(sRogueGrass_Tilemap, (void *)(BG_SCREEN_ADDR(15)));
     LoadPalette(&sRogueGrass_Pal, BG_PLTT_ID(15), sizeof(sGrass_Pal));
 
-    RogueToD_ModifyOverworldPalette(BG_PLTT_ID(15), sizeof(sGrass_Pal));
+    RogueToD_ModifyOverworldPalette(BG_PLTT_ID(15), sizeof(sGrass_Pal), TRUE);
 
     gReservedSpritePaletteCount = 8;
     gIntroCredits_MovingSceneryState = INTROCRED_SCENERY_NORMAL;

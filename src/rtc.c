@@ -127,10 +127,14 @@ u16 RtcGetErrorStatus(void)
 
 void RtcGetInfo(struct SiiRtcInfo *rtc)
 {
-    if (sErrorStatus & RTC_ERR_FLAG_MASK)
+    if (sErrorStatus & RTC_ERR_FLAG_MASK) {
+        DebugPrint("error rtc");
         *rtc = sRtcDummy;
-    else
+    }
+    else {
         RtcGetRawInfo(rtc);
+        DebugPrint("managed to get raw rtc info");
+    }
 }
 
 void RtcGetDateTime(struct SiiRtcInfo *rtc)
@@ -266,9 +270,9 @@ void RtcCalcTimeDifference(struct SiiRtcInfo *rtc, struct Time *result, struct T
 {
     u16 days = RtcGetDayCount(rtc);
     result->seconds = ConvertBcdToBinary(rtc->second) - t->seconds;
-    result->minutes = ConvertBcdToBinary(rtc->minute) - t->minutes;
-    result->hours = ConvertBcdToBinary(rtc->hour) - t->hours;
-    result->days = days - t->days;
+    result->minutes = ConvertBcdToBinary(rtc->minute) - RogueToD_GetMinutes();
+    result->hours = ConvertBcdToBinary(rtc->hour) - RogueToD_GetHours();
+    result->days = days - RogueToD_GetDays();
 
     if (result->seconds < 0)
     {
@@ -287,12 +291,27 @@ void RtcCalcTimeDifference(struct SiiRtcInfo *rtc, struct Time *result, struct T
         result->hours += HOURS_PER_DAY;
         --result->days;
     }
+
+    DebugPrintf("RTC calc time difference -> Days: %d, Hours: %d, Mins: %d, Secs: %d", 
+        result->days,
+        result->hours,
+        result->minutes,
+        result->seconds);
 }
 
 void RtcCalcLocalTime(void)
 {
+    DebugPrint("Let's calculate local time");
     RtcGetInfo(&sRtc);
-    RtcCalcTimeDifference(&sRtc, &gLocalTime, &gSaveBlock2Ptr->localTimeOffset);
+    gLocalTime.days = RogueToD_GetDays();
+    gLocalTime.hours = RogueToD_GetHours();
+    gLocalTime.minutes = RogueToD_GetMinutes();
+    // DebugPrintf("Local Time -> Days: %d, Hours: %d, Mins: %d, Secs: %d", 
+    // gLocalTime.days,
+    // gLocalTime.hours,
+    // gLocalTime.minutes,
+    // gLocalTime.seconds);
+    // RtcCalcTimeDifference(&sRtc, &gLocalTime, &gSaveBlock2Ptr->localTimeOffset); // Fuck this function
 }
 
 bool8 IsBetweenHours(s32 hours, s32 begin, s32 end)
@@ -330,9 +349,10 @@ void RtcInitLocalTimeOffset(s32 hour, s32 minute)
 
 void RtcCalcLocalTimeOffset(s32 days, s32 hours, s32 minutes, s32 seconds)
 {
-    gLocalTime.days = days;
-    gLocalTime.hours = hours;
-    gLocalTime.minutes = minutes;
+    // Just to make sure, localTime is the rogue time
+    gLocalTime.days = RogueToD_GetDays();
+    gLocalTime.hours = RogueToD_GetHours();
+    gLocalTime.minutes = RogueToD_GetMinutes();
     gLocalTime.seconds = seconds;
     RtcGetInfo(&sRtc);
     RtcCalcTimeDifference(&sRtc, &gSaveBlock2Ptr->localTimeOffset, &gLocalTime);

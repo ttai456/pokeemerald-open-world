@@ -27,8 +27,10 @@ void InitTimeBasedEvents(void)
 
 void DoTimeBasedEvents(void)
 {
-    if (FlagGet(FLAG_SYS_CLOCK_SET) && !InPokemonCenter())
+    if (FlagGet(FLAG_SYS_CLOCK_SET))
     {
+        DebugPrint("Do time based events");
+        DebugPrintf("Local Time -> Days: %d, Hours: %d, Min: %d, Sec: %d", gLocalTime.days, gLocalTime.hours, gLocalTime.minutes, gLocalTime.seconds);
         RtcCalcLocalTime();
         UpdatePerDay(&gLocalTime);
         UpdatePerMinute(&gLocalTime);
@@ -68,8 +70,8 @@ static void UpdatePerMinute(struct Time *localTime)
         if (minutes >= 0)
         {
             // RogueNote: Don't update berries based on clock
-            //BerryTreeTimeUpdate(minutes);
-            //gSaveBlock2Ptr->lastBerryTreeUpdate = *localTime;
+            BerryTreeTimeUpdate(minutes);
+            gSaveBlock2Ptr->lastBerryTreeUpdate = *localTime;
             FormChangeTimeUpdate();
         }
     }

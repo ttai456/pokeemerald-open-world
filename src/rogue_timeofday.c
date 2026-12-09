@@ -16,6 +16,7 @@
 #include "battle.h"
 #include "battle_setup.h"
 #include "berry.h"
+#include "clock.h"
 #include "event_data.h"
 #include "graphics.h"
 #include "item.h"
@@ -38,6 +39,7 @@
 #include "strings.h"
 #include "string_util.h"
 #include "text.h"
+#include "field_weather.h"
 
 #include "rogue.h"
 #include "rogue_controller.h"
@@ -46,6 +48,7 @@
 #include "rogue_save.h"
 #include "rogue_settings.h"
 #include "rogue_timeofday.h"
+#include "fieldmap.h"
 
 // Time is measured in minutes
 // 0 -> 1440
@@ -54,12 +57,14 @@
 #define CALC_HOUR_FROM_TIME(time) (time / 60)
 #define CALC_MINS_FROM_TIME(time) (time % 60)
 
-#define RGB_NIGHT           RGB(9, 15, 21)
+#define RGB_NIGHT           RGB(9, 15, 21) 
 #define RGB_SUNRISE         RGB(31, 19, 12)
 #define RGB_DAYTIME         RGB_WHITE
 #define RGB_SUNSET          RGB(31, 16, 16)
 
 #define DAYS_PER_SEASON     2 
+
+u16 gOrigBuffer[PLTT_BUFFER_SIZE];
 
 struct ToDPalette
 {
@@ -149,6 +154,16 @@ u16 RogueToD_GetTime()
     return gRogueSaveBlock->timeOfDayMinutes;
 }
 
+u16 RogueToD_GetDays()
+{
+    return gRogueSaveBlock->daysElapsed;
+}
+
+void RogueToD_SetDay(u16 time)
+{
+    gRogueSaveBlock->daysElapsed = time;
+}
+
 void RogueToD_SetTime(u16 time)
 {
     u16 prevMins = gRogueSaveBlock->timeOfDayMinutes;
@@ -159,6 +174,7 @@ void RogueToD_SetTime(u16 time)
     // Just changed day
     if(prevMins > gRogueSaveBlock->timeOfDayMinutes)
     {
+        RogueToD_AddDays(1);
         RogueToD_SetSeasonCounter(gRogueSaveBlock->seasonCounter + 1);
 
         if(!Rogue_IsRunActive())
@@ -247,6 +263,19 @@ u16 RogueToD_GetMinutes()
 void RogueToD_AddMinutes(u16 minutes)
 {
     RogueToD_SetTime(gRogueSaveBlock->timeOfDayMinutes + minutes);
+    DebugPrintf("added minutes %d", minutes);
+    if (!gPaletteFade.active && !gMain.inBattle) {
+        RogueToD_ModifyOverworldPalette(BG_PLTT_ID(0), PLTT_SIZE_4BPP * NUM_PALS_TOTAL, FALSE);
+        RogueToD_ModifyOverworldPalette(OBJ_PLTT_ID(0), 12 * 32, FALSE);
+        RogueToD_ModifyOverworldPalette(OBJ_PLTT_ID(gWeatherPtr->contrastColorMapSpritePalIndex), PLTT_SIZE_4BPP, FALSE);
+    }
+}
+
+void RogueToD_AddDays(u16 days)
+{
+    RogueToD_SetDay(gRogueSaveBlock->daysElapsed + days);
+    // Do Time-based events now
+    DoTimeBasedEvents();
 }
 
 bool8 RogueToD_IsDawn()
@@ -292,16 +321,16 @@ static void TintPalette_CompareOverride(u16 *palette, u16 size, const u16* compa
     }
 }
 
-static void TintPalette_CustomMultiply(u16 *palette, u16 size, u16 rTone, u16 gTone, u16 bTone)
+static void TintPalette_CustomMultiply(u16 *palette, u16 size, u16 rTone, u16 gTone, u16 bTone, u16 *orig)
 {
     s32 r, g, b;
     u16 i;
 
     for (i = 0; i < size / sizeof(u16); i++)
-    {
-        r = GET_R(*palette);
-        g = GET_G(*palette);
-        b = GET_B(*palette);
+    {   
+        r = GET_R(*orig);
+        g = GET_G(*orig);
+        b = GET_B(*orig);
 
         r = (r * rTone) / 31;
         g = (g * gTone) / 31;
@@ -315,6 +344,7 @@ static void TintPalette_CustomMultiply(u16 *palette, u16 size, u16 rTone, u16 gT
             b = 31;
 
         *palette++ = RGB2(r, g, b);
+        *orig++;
     }
 }
 
@@ -382,7 +412,7 @@ static void TintPalette_Season(u16 *palette, u16 size)
     }
 }
 
-static void TintPalette_ToD(u16 *palette, u16 size, u16 colour)
+static void TintPalette_ToD(u16 *palette, u16 size, u16 colour, u16* origPalette)
 {
     // Glowing water :(
     //if(RogueToD_IsNight())
@@ -395,7 +425,7 @@ static void TintPalette_ToD(u16 *palette, u16 size, u16 colour)
     //}
     //else
     {
-        TintPalette_CustomMultiply(palette, size, GET_R(colour), GET_G(colour), GET_B(colour));
+        TintPalette_CustomMultiply(palette, size, GET_R(colour), GET_G(colour), GET_B(colour), origPalette);
     }
 }
 
@@ -450,10 +480,20 @@ static u16 GetDesiredTintForCurrentMap(u16 inTint, bool8 isOverworld)
     return inTint;
 }
 
-void RogueToD_ModifyOverworldPalette(u16 offset, u16 size)
+void RogueToD_ModifyOverworldPalette(u16 offset, u16 size, bool8 init)
 {
+    if(init == TRUE)
+    {
+        DebugPrint("copy unfaded buffer");
+        CpuCopy16(&gPlttBufferUnfaded[offset], &gOrigBuffer[offset], size);
+    }
     bool8 isObjectPal = offset >= OBJ_PLTT_ID(0);
     bool8 isDirty = FALSE;
+    // Do not tint OBJ palettes (Pokémon, trainers, UI) during a battle!
+    if (isObjectPal && gMain.inBattle)
+    {
+        return;
+    }
 
     //if(gMapHeader.mapLayoutId == LAYOUT_ROGUE_ADVENTURE_PATHS && isObjectPal)
     //{
@@ -469,8 +509,9 @@ void RogueToD_ModifyOverworldPalette(u16 offset, u16 size)
 
     if(RogueToD_ApplyTimeVisuals())
     {
+        DebugPrint("will apply time visuals");
         RecalculateToDDataIfRequired();
-        TintPalette_ToD(&gPlttBufferUnfaded[offset], size, GetDesiredTintForCurrentMap(sTimeOfDay.overworldColour, TRUE));
+        TintPalette_ToD(&gPlttBufferUnfaded[offset], size, GetDesiredTintForCurrentMap(sTimeOfDay.overworldColour, TRUE), &gOrigBuffer[offset]);
         isDirty = TRUE;
     }
 
@@ -480,14 +521,19 @@ void RogueToD_ModifyOverworldPalette(u16 offset, u16 size)
     }
 }
 
-void RogueToD_ModifyBattlePalette(u16 offset, u16 size)
+void RogueToD_ModifyBattlePalette(u16 offset, u16 size, bool8 init)
 {
+    if (init == TRUE)
+    {
+        DebugPrint("copy unfaded buffer for battle");
+        CpuCopy16(&gPlttBufferUnfaded[offset], &gOrigBuffer[offset], size);
+    }
     bool8 isDirty = FALSE;
 
     if(RogueToD_ApplyTimeVisuals())
     {
         RecalculateToDDataIfRequired();
-        TintPalette_ToD(&gPlttBufferUnfaded[offset], size, GetDesiredTintForCurrentMap(sTimeOfDay.battleColour, FALSE));
+        TintPalette_ToD(&gPlttBufferUnfaded[offset], size, GetDesiredTintForCurrentMap(sTimeOfDay.battleColour, FALSE), &gOrigBuffer[offset]);
         isDirty = TRUE;
     }
 
