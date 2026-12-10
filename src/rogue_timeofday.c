@@ -266,7 +266,8 @@ void RogueToD_AddMinutes(u16 minutes)
     DebugPrintf("added minutes %d", minutes);
     if (!gPaletteFade.active && !gMain.inBattle) {
         RogueToD_ModifyOverworldPalette(BG_PLTT_ID(0), PLTT_SIZE_4BPP * NUM_PALS_TOTAL, FALSE);
-        RogueToD_ModifyOverworldPalette(OBJ_PLTT_ID(0), 12 * 32, FALSE);
+        RogueToD_ModifyOverworldPalette(OBJ_PLTT_ID(0), 12 * 32, FALSE); //Player, follower, and overworld NPCs
+        RogueToD_ModifyOverworldPalette(OBJ_PLTT_ID(0), 16 * 32, FALSE); //Rustling grass (FLDEFF_TALL_GRASS), footsteps, water splashes AND all dynamic effects
         RogueToD_ModifyOverworldPalette(OBJ_PLTT_ID(gWeatherPtr->contrastColorMapSpritePalIndex), PLTT_SIZE_4BPP, FALSE);
     }
 }
